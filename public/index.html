@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Support Ticket Classifier — Phase 1</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-2: #19223c;
+      --border: #273459;
+      --text: #e6ecff;
+      --muted: #98a6cc;
+      --accent: #5b8cff;
+      --accent-hover: #4778f5;
+      --high: #ff5c77;
+      --medium: #f5b942;
+      --low: #3ad29f;
+      --billing: #a78bfa;
+      --technical: #38bdf8;
+      --general: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #162244 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .preset-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: #1f2b4d;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 20px;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      min-width: 0;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    textarea, input, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+    }
+    textarea {
+      min-height: 155px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+    }
+    .row {
+      display: flex;
+      gap: 12px;
+      align-items: end;
+      flex-wrap: wrap;
+    }
+    .row > div:first-child { flex: 1 1 210px; min-width: 0; }
+    .row > div:last-child { flex: 0 0 auto; }
+    .primary-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .primary-btn:hover { background: var(--accent-hover); }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .secondary-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+    .badge-High { color: var(--high); border-color: rgba(255, 92, 119, 0.4); }
+    .badge-Medium { color: var(--medium); border-color: rgba(245, 185, 66, 0.4); }
+    .badge-Low { color: var(--low); border-color: rgba(58, 210, 159, 0.4); }
+    .badge-Billing { color: var(--billing); border-color: rgba(167, 139, 250, 0.4); }
+    .badge-Technical { color: var(--technical); border-color: rgba(56, 189, 248, 0.4); }
+    .badge-General { color: var(--general); border-color: rgba(148, 163, 184, 0.4); }
+    .draft-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+    }
+    pre {
+      margin: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.83rem;
+      color: #c9d7ff;
+    }
+    .hidden { display: none; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .status-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Customer Support Ticket Classifier</h1>
+        <div class="subtitle">Phase 1 Project (#11) — Grounded Classification, Priority Assignment, Queue Routing &amp; Response Drafting</div>
+      </div>
+      <div class="status-note" id="healthStatus">Checking runtime...</div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" id="tabSingle">Single Ticket Classifier</button>
+      <button class="tab" id="tabBatch">Batch Queue Triage</button>
+    </div>
+
+    <section id="singleView">
+      <div class="pill-row" id="presetPills"></div>
+      <div class="grid">
+        <div class="card">
+          <h2>Ticket Input</h2>
+          <label for="ticketInput">Paste structured ticket (`ticket_id`, `channel`, `ticket_text`) or raw message</label>
+          <textarea id="ticketInput">ticket_id: TCK-2001
+channel: email
+ticket_text: I was charged twice for my subscription. Please fix this immediately.</textarea>
+          <div class="row">
+            <div>
+              <label for="providerSelect">Inference Provider</label>
+              <select id="providerSelect">
+                <option value="auto">Auto (Configured LLM or Local)</option>
+                <option value="local">Local (Deterministic Grounded)</option>
+                <option value="gemini">Gemini (gemini-4-hydrogen)</option>
+                <option value="openai">OpenAI Compatible</option>
+                <option value="ollama">Ollama (Local LLM)</option>
+              </select>
+            </div>
+            <div>
+              <button class="primary-btn" id="classifyBtn" style="width:100%; margin-bottom:14px;">Classify Ticket</button>
+            </div>
+          </div>
+          <div class="status-note" id="singleError" style="color:#ff8095;"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 style="margin:0;">Structured Output</h2>
+            <button class="secondary-btn" id="copyJsonBtn">Copy JSON</button>
+          </div>
+          <div class="badges" id="resultBadges"></div>
+          <label>Response Draft</label>
+          <div class="draft-box" id="responseDraft">Run classification to inspect the grounded response draft.</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label style="margin:0;">Expected Output Schema JSON</label>
+            <span class="status-note" id="providerUsed"></span>
+          </div>
+          <pre id="jsonOutput">{}</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="batchView" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 style="margin:0;">Batch Queue Triage</h2>
+            <div class="status-note">Run all official test cases &amp; custom tickets together, inspect routing distribution, and export JSON.</div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="primary-btn" id="runBatchBtn">Run Preset Batch (5 Tickets)</button>
+            <button class="secondary-btn" id="exportBatchBtn">Export JSON</button>
+          </div>
+        </div>
+        <div class="badges" id="batchSummary" style="margin-top:16px;"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Category</th>
+              <th>Priority</th>
+              <th>Routing Queue</th>
+              <th>Response Draft</th>
+            </tr>
+          </thead>
+          <tbody id="batchTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ticketInput = document.getElementById("ticketInput");
+    const providerSelect = document.getElementById("providerSelect");
+    const classifyBtn = document.getElementById("classifyBtn");
+    const resultBadges = document.getElementById("resultBadges");
+    const responseDraft = document.getElementById("responseDraft");
+    const jsonOutput = document.getElementById("jsonOutput");
+    const providerUsed = document.getElementById("providerUsed");
+    const singleError = document.getElementById("singleError");
+    const presetPills = document.getElementById("presetPills");
+    const healthStatus = document.getElementById("healthStatus");
+
+    let presets = [];
+    let latestJson = {};
+    let latestBatch = [];
+
+    function renderResult(data) {
+      const r = data.result;
+      latestJson = r;
+      resultBadges.innerHTML = `
+        <span class="badge badge-${r.category}">Category: ${r.category}</span>
+        <span class="badge badge-${r.priority}">Priority: ${r.priority}</span>
+        <span class="badge">Queue: ${r.routing_queue}</span>
+      `;
+      responseDraft.textContent = r.response_draft;
+      jsonOutput.textContent = JSON.stringify(r, null, 2);
+      providerUsed.textContent = `Provider: ${data.metadata?.provider || "local"}`;
+    }
+
+    async function runClassify() {
+      singleError.textContent = "";
+      classifyBtn.disabled = true;
+      try {
+        const res = await fetch("/api/classify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ticket: ticketInput.value,
+            provider: providerSelect.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Classification failed");
+        renderResult(data);
+      } catch (err) {
+        singleError.textContent = `${err.message} Switch Inference Provider to Auto or Local to run without an API key.`;
+        resultBadges.innerHTML = "";
+        responseDraft.textContent = "Classification could not run with the selected provider.";
+        jsonOutput.textContent = "{}";
+        providerUsed.textContent = "";
+      } finally {
+        classifyBtn.disabled = false;
+      }
+    }
+
+    async function loadInit() {
+      try {
+        const [hRes, pRes] = await Promise.all([
+          fetch("/api/health"),
+          fetch("/api/presets"),
+        ]);
+        const health = await hRes.json();
+        healthStatus.textContent = `Active default provider: ${health.defaultProvider}`;
+        if (health.configured) {
+          const optGemini = providerSelect.querySelector('option[value="gemini"]');
+          const optOpenai = providerSelect.querySelector('option[value="openai"]');
+          if (optGemini && !health.configured.gemini) {
+            optGemini.textContent = "Gemini (set GEMINI_API_KEY in .env)";
+          }
+          if (optOpenai && !health.configured.openai) {
+            optOpenai.textContent = "OpenAI Compatible (set OPENAI_API_KEY in .env)";
+          }
+        }
+        const pData = await pRes.json();
+        presets = pData.presets || [];
+        presetPills.innerHTML = presets
+          .map(
+            (p, idx) =>
+              `<button class="preset-btn" data-idx="${idx}">${p.label}</button>`
+          )
+          .join("");
+        presetPills.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = presets[Number(btn.dataset.idx)];
+            ticketInput.value = p.input;
+            runClassify();
+          });
+        });
+      } catch {
+        healthStatus.textContent = "Server ready";
+      }
+      runClassify();
+    }
+
+    classifyBtn.addEventListener("click", runClassify);
+    document.getElementById("copyJsonBtn").addEventListener("click", () => {
+      navigator.clipboard?.writeText(JSON.stringify(latestJson, null, 2));
+    });
+
+    const tabSingle = document.getElementById("tabSingle");
+    const tabBatch = document.getElementById("tabBatch");
+    const singleView = document.getElementById("singleView");
+    const batchView = document.getElementById("batchView");
+
+    tabSingle.addEventListener("click", () => {
+      tabSingle.classList.add("active");
+      tabBatch.classList.remove("active");
+      singleView.classList.remove("hidden");
+      batchView.classList.add("hidden");
+    });
+
+    tabBatch.addEventListener("click", () => {
+      tabBatch.classList.add("active");
+      tabSingle.classList.remove("active");
+      batchView.classList.remove("hidden");
+      singleView.classList.add("hidden");
+    });
+
+    document.getElementById("runBatchBtn").addEventListener("click", async () => {
+      const res = await fetch("/api/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tickets: presets.map((p) => p.input),
+          provider: providerSelect.value,
+        }),
+      });
+      const data = await res.json();
+      latestBatch = data.results || [];
+      const s = data.summary;
+      document.getElementById("batchSummary").innerHTML = `
+        <span class="badge">Total: ${s.total}</span>
+        <span class="badge badge-Billing">Billing: ${s.byCategory.Billing || 0}</span>
+        <span class="badge badge-Technical">Technical: ${s.byCategory.Technical || 0}</span>
+        <span class="badge badge-General">General: ${s.byCategory.General || 0}</span>
+        <span class="badge badge-High">High: ${s.byPriority.High || 0}</span>
+        <span class="badge badge-Medium">Medium: ${s.byPriority.Medium || 0}</span>
+        <span class="badge badge-Low">Low: ${s.byPriority.Low || 0}</span>
+      `;
+      document.getElementById("batchTableBody").innerHTML = latestBatch
+        .map(
+          (row) => `
+          <tr>
+            <td><strong>${row.ticket_id || "N/A"}</strong><br/><span class="status-note">${row.ticket_text}</span></td>
+            <td><span class="badge badge-${row.category}">${row.category}</span></td>
+            <td><span class="badge badge-${row.priority}">${row.priority}</span></td>
+            <td>${row.routing_queue}</td>
+            <td>${row.response_draft}</td>
+          </tr>
+        `
+        )
+        .join("");
+    });
+
+    document.getElementById("exportBatchBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(latestBatch, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "classified_tickets.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    loadInit();
+  </script>
+</body>
+</html>

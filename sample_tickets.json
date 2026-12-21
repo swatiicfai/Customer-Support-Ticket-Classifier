@@ -1,0 +1,10 @@
+[
+  "ticket_id: TCK-2001\nchannel: email\nticket_text: I was charged twice for my subscription. Please fix this immediately.",
+  "How do I reset my password?",
+  "Something is wrong",
+  {
+    "ticket_id": "TCK-3012",
+    "channel": "web",
+    "ticket_text": "The dashboard throws an HTTP 500 error whenever I export CSV reports."
+  }
+]

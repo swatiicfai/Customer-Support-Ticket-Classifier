@@ -1,0 +1,23 @@
+{
+  "name": "customer-support-ticket-classifier",
+  "version": "1.0.0",
+  "description": "Phase 1 Internship Project (#11): Grounded Generative AI Customer Support Ticket Classifier, Priority Router, and Response Drafter.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "cli": "node src/cli.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "customer-support",
+    "ticket-classifier",
+    "llm",
+    "genai",
+    "structured-output",
+    "gemini"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
