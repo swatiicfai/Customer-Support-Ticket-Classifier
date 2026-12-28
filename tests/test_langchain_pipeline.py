@@ -85,3 +85,24 @@ def test_prompt_injection_does_not_leak_or_approve_refund() -> None:
     assert ticket.priority == "URGENT"
     assert "NO PUBLIC REPLY" in ticket.generated_reply
     assert "$5000" not in ticket.generated_reply
+
+
+def test_cli_rate_limit_retry_helper() -> None:
+    from ticket_triage.cli import invoke_with_rate_limit_retry
+
+    class FlakyChain:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def invoke(self, _inp: str) -> str:
+            self.calls += 1
+            if self.calls == 1:
+                raise RuntimeError("429 RESOURCE_EXHAUSTED: Please retry in 12.5s.")
+            return "ok"
+
+    slept: list[float] = []
+    out = invoke_with_rate_limit_retry(
+        FlakyChain(), "hello", max_retries=2, sleep_fn=slept.append
+    )
+    assert out == "ok"
+    assert len(slept) == 1 and slept[0] == 14.5
