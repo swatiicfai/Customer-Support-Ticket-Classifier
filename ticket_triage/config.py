@@ -13,7 +13,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 
 def load_environment() -> None:
@@ -320,7 +320,7 @@ class DeterministicTicketChatModel(BaseChatModel):
 
 def configure_llm(
     model: Optional[str] = None,
-    temperature: float = 0.0,
+    temperature: Optional[float] = None,
     allow_offline_fallback: bool = True,
 ) -> BaseChatModel:
     """Configure and return the Gemini LLM via LangChain's init_chat_model().
@@ -333,11 +333,13 @@ def configure_llm(
     selected_model = model or os.environ.get("LANGCHAIN_GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
 
     if api_key:
-        return init_chat_model(
-            model=selected_model,
-            model_provider="google_genai",
-            temperature=temperature,
-        )
+        kwargs: dict[str, Any] = {
+            "model": selected_model,
+            "model_provider": "google_genai",
+        }
+        if temperature is not None:
+            kwargs["temperature"] = temperature
+        return init_chat_model(**kwargs)
 
     if allow_offline_fallback:
         return DeterministicTicketChatModel()

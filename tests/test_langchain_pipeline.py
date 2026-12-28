@@ -30,6 +30,7 @@ def test_parse_ticket_input_structured_and_plain() -> None:
 
 
 def test_configure_llm_falls_back_to_deterministic_offline_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("ticket_triage.config.load_environment", lambda: None)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     llm = configure_llm(allow_offline_fallback=True)
