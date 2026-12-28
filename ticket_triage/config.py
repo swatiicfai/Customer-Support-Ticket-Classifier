@@ -321,6 +321,7 @@ class DeterministicTicketChatModel(BaseChatModel):
 def configure_llm(
     model: Optional[str] = None,
     temperature: Optional[float] = None,
+    max_retries: int = 5,
     allow_offline_fallback: bool = True,
 ) -> BaseChatModel:
     """Configure and return the Gemini LLM via LangChain's init_chat_model().
@@ -336,6 +337,7 @@ def configure_llm(
         kwargs: dict[str, Any] = {
             "model": selected_model,
             "model_provider": "google_genai",
+            "max_retries": max_retries,
         }
         if temperature is not None:
             kwargs["temperature"] = temperature
