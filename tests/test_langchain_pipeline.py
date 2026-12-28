@@ -37,6 +37,22 @@ def test_configure_llm_falls_back_to_deterministic_offline_model(monkeypatch: py
     assert isinstance(llm, DeterministicTicketChatModel)
 
 
+def test_configure_llm_passes_max_retries_to_init_chat_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict = {}
+
+    def fake_init_chat_model(**kwargs):
+        captured.update(kwargs)
+        return DeterministicTicketChatModel()
+
+    monkeypatch.setattr("ticket_triage.config.load_environment", lambda: None)
+    monkeypatch.setattr("ticket_triage.config.init_chat_model", fake_init_chat_model)
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+
+    configure_llm(max_retries=5)
+    assert captured["model_provider"] == "google_genai"
+    assert captured["max_retries"] == 5
+
+
 def test_parallel_analysis_retains_ticket_and_outputs_all_five_analyses() -> None:
     llm = DeterministicTicketChatModel()
     parallel = build_parallel_analysis_chain(llm)
