@@ -10,12 +10,21 @@ from typing import Any
 import gradio as gr
 
 from ticket_triage.chains import build_ticket_triage_chain
-from ticket_triage.cli import invoke_with_rate_limit_retry
 from ticket_triage.config import DeterministicTicketChatModel, configure_llm, load_environment
 from ticket_triage.scenarios import SYNTHETIC_TEST_SCENARIOS
 
 _PRESET_CHOICES = [f"{item['id']} — {item['scenario']}" for item in SYNTHETIC_TEST_SCENARIOS]
 _PRESET_BY_LABEL = {label: item for label, item in zip(_PRESET_CHOICES, SYNTHETIC_TEST_SCENARIOS)}
+
+
+def _is_rate_limit_error(exc: Exception) -> bool:
+    """Return True when an exception indicates a Gemini 429 rate-limit or quota error."""
+    msg = str(exc)
+    return (
+        "429" in msg
+        or "RESOURCE_EXHAUSTED" in msg
+        or "RateLimit" in type(exc).__name__
+    )
 
 
 @lru_cache(maxsize=4)
@@ -24,9 +33,9 @@ def _get_chain(mode: str):
     if mode == "Offline Deterministic Demo":
         return build_ticket_triage_chain(llm=DeterministicTicketChatModel())
     if mode == "Live Gemini (requires GOOGLE_API_KEY)":
-        llm = configure_llm(allow_offline_fallback=False)
+        llm = configure_llm(max_retries=1, allow_offline_fallback=False)
         return build_ticket_triage_chain(llm=llm)
-    llm = configure_llm(allow_offline_fallback=True)
+    llm = configure_llm(max_retries=0, allow_offline_fallback=True)
     return build_ticket_triage_chain(llm=llm)
 
 
@@ -85,21 +94,34 @@ def run_triage_ui(
         )
 
     load_environment()
+    payload = _format_ticket_payload(ticket_id, channel, ticket_text)
+    has_key = bool(os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY"))
+    used_rate_limit_fallback = False
+
     try:
         chain = _get_chain(mode)
-        payload = _format_ticket_payload(ticket_id, channel, ticket_text)
-        ticket = invoke_with_rate_limit_retry(chain, payload, max_retries=3)
+        ticket = chain.invoke(payload, config={"max_concurrency": 2})
     except Exception as exc:  # noqa: BLE001
-        return f"**Error:** {exc}", "", "{}", json.dumps({"error": str(exc)}, indent=2)
+        if mode == "Auto (Gemini if configured, else Offline)" and _is_rate_limit_error(exc):
+            ticket = _get_chain("Offline Deterministic Demo").invoke(payload)
+            used_rate_limit_fallback = True
+        elif _is_rate_limit_error(exc):
+            msg = (
+                "Gemini API Free Tier rate limit or daily quota reached (`429 RESOURCE_EXHAUSTED`). "
+                "Switch **Inference Mode** to **Auto** or **Offline Deterministic Demo** for instant triage."
+            )
+            return f"**Rate Limit / Quota Reached:** {msg}", "", "{}", json.dumps({"error": msg}, indent=2)
+        else:
+            return f"**Error:** {exc}", "", "{}", json.dumps({"error": str(exc)}, indent=2)
 
-    active_provider = (
-        "Live Gemini (`init_chat_model`)"
-        if (
-            mode != "Offline Deterministic Demo"
-            and bool(os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY"))
-        )
-        else "Offline Deterministic Demo (`DeterministicTicketChatModel`)"
-    )
+    if mode == "Offline Deterministic Demo":
+        active_provider = "Offline Deterministic Demo (`DeterministicTicketChatModel`)"
+    elif used_rate_limit_fallback:
+        active_provider = "Offline Deterministic Fallback (`Gemini 429 quota/rate limit reached`)"
+    elif has_key:
+        active_provider = "Live Gemini (`init_chat_model`)"
+    else:
+        active_provider = "Offline Deterministic Demo (`DeterministicTicketChatModel`)"
 
     flags = [
         name

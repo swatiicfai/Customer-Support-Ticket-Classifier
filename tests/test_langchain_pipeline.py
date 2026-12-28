@@ -157,3 +157,32 @@ def test_gradio_ui_and_asgi_mount(monkeypatch: pytest.MonkeyPatch) -> None:
     resp = client.get("/")
     assert resp.status_code == 200
     assert "Customer Support Ticket Classifier" in resp.text
+
+
+def test_gradio_ui_auto_mode_falls_back_immediately_on_429(monkeypatch: pytest.MonkeyPatch) -> None:
+    from ticket_triage.ui import _get_chain, run_triage_ui
+
+    class RateLimitedChain:
+        def invoke(self, _payload, config=None):
+            raise RuntimeError("429 RESOURCE_EXHAUSTED: Free Tier daily quota exceeded.")
+
+    _get_chain.cache_clear()
+    monkeypatch.setattr("ticket_triage.ui.load_environment", lambda: None)
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "ticket_triage.ui._get_chain",
+        lambda mode: RateLimitedChain()
+        if mode.startswith("Auto")
+        else _get_chain.__wrapped__(mode),
+    )
+
+    summary_md, reply, schema_json, _ = run_triage_ui(
+        "TCK-2001",
+        "email",
+        "I was charged twice for my subscription. Please fix this immediately.",
+        "Auto (Gemini if configured, else Offline)",
+    )
+    assert "Gemini 429 quota/rate limit reached" in summary_md
+    assert "Billing" in summary_md
+    assert "Billing Support" in reply
+    assert '"routing_queue": "Billing Support"' in schema_json
