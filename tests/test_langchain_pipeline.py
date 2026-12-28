@@ -122,3 +122,38 @@ def test_cli_rate_limit_retry_helper() -> None:
     )
     assert out == "ok"
     assert len(slept) == 1 and slept[0] == 14.5
+
+
+def test_gradio_ui_and_asgi_mount(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from gradio.routes import mount_gradio_app
+    from ticket_triage.ui import build_gradio_app, load_preset, run_triage_ui
+
+    ticket_id, channel, text = load_preset(
+        "S04-negative-billing — Negative duplicate charge (Official Example TCK-2001)"
+    )
+    assert ticket_id == "TCK-2001"
+    assert channel == "email"
+    assert "charged twice" in text
+
+    monkeypatch.setattr("ticket_triage.ui.load_environment", lambda: None)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    summary_md, reply, schema_json, full_json = run_triage_ui(
+        ticket_id,
+        channel,
+        text,
+        "Offline Deterministic Demo",
+    )
+    assert "Billing" in summary_md
+    assert "Billing Support" in reply
+    assert '"routing_queue": "Billing Support"' in schema_json
+    assert '"ticket_id": "TCK-2001"' in full_json
+
+    asgi_app = mount_gradio_app(app=FastAPI(), blocks=build_gradio_app(), path="/")
+    client = TestClient(asgi_app)
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert "Customer Support Ticket Classifier" in resp.text

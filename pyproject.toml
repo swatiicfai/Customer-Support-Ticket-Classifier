@@ -5,9 +5,12 @@ description = "End-to-End Customer Support Ticket Classifier, Parallel Triage, C
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+  "fastapi[standard]>=0.115.0",
+  "gradio>=5.0.0",
   "grandalf>=0.8",
   "langchain>=1.0.0",
   "langchain-google-genai>=2.0.0",
+  "modal>=1.0.0",
   "pydantic>=2.0.0",
   "python-dotenv>=1.0.0",
 ]
