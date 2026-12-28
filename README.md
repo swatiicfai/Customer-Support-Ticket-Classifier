@@ -49,6 +49,19 @@ The Python/LangChain implementation lives in `ticket_triage/` and step-by-step i
    ```
 4. Open `notebooks/Project_1_Customer_Support_Ticket_Classifier.ipynb` in Jupyter or Google Colab to walk through Steps 1–11 cell by cell.
 
+### Gradio UI & Modal Cloud Deployment
+- **Run Gradio UI locally:**
+  ```bash
+  uv run python -m ticket_triage.ui
+  ```
+- **Deploy to Modal (`modal_app.py`):**
+  ```bash
+  uv run python -m modal token new
+  uv run python -m modal secret create gemini-api-key --from-dotenv .env --force
+  uv run python -m modal deploy modal_app.py
+  ```
+- **Live Modal App:** https://gupta-swati1401--ticket-classifier-ui.us-east.modal.run/
+
 ### Node.js Web Dashboard & CLI (Original Phase 1 App)
 The original zero-dependency Node.js web dashboard and test suite remain intact:
 ```bash
