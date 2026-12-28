@@ -1,6 +1,9 @@
 # Customer Support Ticket Classifier & Triage Assistant
 
-An end-to-end **LangChain + Gemini** application implementing the **Project 1 End-to-End Implementation Guidelines** alongside an interactive Node.js triage dashboard.
+An end-to-end **LangChain + Gemini** application implementing the **Project 1 End-to-End Implementation Guidelines** alongside a live **Modal + Gradio UI** and an interactive Node.js triage dashboard.
+
+- **Live Modal Gradio App:** https://gupta-swati1401--ticket-classifier-ui.us-east.modal.run/
+- **Google Colab Notebook (`main`):** https://colab.research.google.com/github/swatiicfai/Customer-Support-Ticket-Classifier/blob/main/notebooks/Project_1_Customer_Support_Ticket_Classifier.ipynb
 
 ## 1. Problem Understanding (Step 1)
 - **Problem:** Support teams receive high volumes of unstructured tickets across email, web, and chat—covering duplicate charges, HTTP 500 outages, password-reset questions, vague reports (`"Something is wrong"`), sarcasm, Hinglish, spam, and prompt-injection attempts.
