@@ -72,7 +72,7 @@ def main() -> None:
         "--delay",
         type=float,
         default=None,
-        help="Seconds to pause between tickets on live LLM (defaults to 25s on live Free Tier, 0s offline).",
+        help="Seconds to pause between tickets on live LLM (defaults to 35s on live Free Tier, 0s offline).",
     )
     parser.add_argument("--file", type=str, help="JSON file containing a list of tickets.")
     parser.add_argument(
@@ -99,7 +99,7 @@ def main() -> None:
 
     chain = build_ticket_triage_chain(llm=llm)
     is_offline = isinstance(llm, DeterministicTicketChatModel)
-    delay_s = 0.0 if is_offline else (25.0 if args.delay is None else max(0.0, args.delay))
+    delay_s = 0.0 if is_offline else (35.0 if args.delay is None else max(0.0, args.delay))
 
     if args.scenario_id:
         matches = [s for s in SYNTHETIC_TEST_SCENARIOS if s["id"] == args.scenario_id]
