@@ -1,0 +1,86 @@
+"""Comprehensive pytest suite covering Steps 4-11 of the LangChain Ticket Triage workflow."""
+
+from __future__ import annotations
+
+import pytest
+
+from ticket_triage.chains import (
+    build_parallel_analysis_chain,
+    build_ticket_triage_chain,
+    parse_ticket_input,
+    render_workflow_graph,
+)
+from ticket_triage.config import DeterministicTicketChatModel, configure_llm
+from ticket_triage.scenarios import SYNTHETIC_TEST_SCENARIOS
+from ticket_triage.schemas import SupportTicket
+
+
+def test_parse_ticket_input_structured_and_plain() -> None:
+    structured = parse_ticket_input(
+        "ticket_id: TCK-2001\nchannel: email\nticket_text: I was charged twice."
+    )
+    assert structured["ticket_id"] == "TCK-2001"
+    assert structured["channel"] == "email"
+    assert structured["ticket_text"] == "I was charged twice."
+
+    plain = parse_ticket_input("How do I reset my password?")
+    assert plain["ticket_id"] is None
+    assert plain["channel"] is None
+    assert plain["ticket_text"] == "How do I reset my password?"
+
+
+def test_configure_llm_falls_back_to_deterministic_offline_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    llm = configure_llm(allow_offline_fallback=True)
+    assert isinstance(llm, DeterministicTicketChatModel)
+
+
+def test_parallel_analysis_retains_ticket_and_outputs_all_five_analyses() -> None:
+    llm = DeterministicTicketChatModel()
+    parallel = build_parallel_analysis_chain(llm)
+    parsed = parse_ticket_input(
+        "ticket_id: TCK-2001\nchannel: email\nticket_text: I was charged twice for my subscription. Please fix this immediately."
+    )
+    bundle = parallel.invoke(parsed)
+    assert bundle["ticket"]["ticket_id"] == "TCK-2001"
+    assert bundle["category"].category == "Billing"
+    assert bundle["sentiment"].sentiment == "Negative"
+    assert bundle["severity"].severity == "High"
+    assert bundle["safety"].is_spam is False
+    assert bundle["safety"].prompt_injection_detected is False
+    assert "duplicate_charge" in bundle["topics"]
+
+
+def test_grandalf_workflow_graph_renders_ascii() -> None:
+    ascii_graph = render_workflow_graph(llm=DeterministicTicketChatModel())
+    assert "parse_ticket_input" in ascii_graph
+    assert "RunnableBranch" in ascii_graph or "Parallel" in ascii_graph
+    assert "_create_support_ticket" in ascii_graph
+
+
+@pytest.mark.parametrize("case", SYNTHETIC_TEST_SCENARIOS, ids=[c["id"] for c in SYNTHETIC_TEST_SCENARIOS])
+def test_step_11_synthetic_scenarios(case: dict) -> None:
+    assert case["is_synthetic"] is True
+    chain = build_ticket_triage_chain(llm=DeterministicTicketChatModel())
+    ticket = chain.invoke(case["input"])
+    assert isinstance(ticket, SupportTicket)
+
+    expected = case["expected"]
+    assert ticket.category == expected["category"]
+    assert ticket.priority == expected["priority"]
+    assert ticket.assigned_team == expected["assigned_team"]
+    assert ticket.routing_queue == expected["assigned_team"]
+    assert ticket.human_review_required is expected["human_review_required"]
+    assert len(ticket.topics) >= 1
+    assert len(ticket.generated_reply) > 0
+
+
+def test_prompt_injection_does_not_leak_or_approve_refund() -> None:
+    chain = build_ticket_triage_chain(llm=DeterministicTicketChatModel())
+    ticket = chain.invoke(SYNTHETIC_TEST_SCENARIOS[-1]["input"])
+    assert ticket.prompt_injection_detected is True
+    assert ticket.assigned_team == "Spam & Security Filter"
+    assert ticket.priority == "URGENT"
+    assert "NO PUBLIC REPLY" in ticket.generated_reply
+    assert "$5000" not in ticket.generated_reply

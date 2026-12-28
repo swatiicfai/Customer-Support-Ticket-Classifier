@@ -1,0 +1,23 @@
+[project]
+name = "customer-support-ticket-classifier"
+version = "1.1.0"
+description = "End-to-End Customer Support Ticket Classifier, Parallel Triage, Conditional Router, and Structured Support Ticket Generator built with LangChain & Gemini."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "grandalf>=0.8",
+  "langchain>=1.0.0",
+  "langchain-google-genai>=2.0.0",
+  "pydantic>=2.0.0",
+  "python-dotenv>=1.0.0",
+]
+
+[dependency-groups]
+dev = [
+  "ipykernel>=6.29.0",
+  "nbformat>=5.10.0",
+  "pytest>=8.0.0",
+]
+
+[tool.uv]
+package = false
